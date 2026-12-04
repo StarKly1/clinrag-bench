@@ -23,3 +23,31 @@ jobs:
         run: uv run pyright
       - name: Unit tests
         run: uv run pytest -m "not integration"
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: clinrag
+          POSTGRES_PASSWORD: clinrag
+          POSTGRES_DB: clinrag_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen --dev
+      - name: Integration tests
+        env:
+          DATABASE_URL: postgresql://clinrag:clinrag@localhost:5432/clinrag_bench
+        run: uv run pytest -m integration
