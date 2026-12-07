@@ -65,14 +65,13 @@ def aggregate_results(pipeline: PipelineName, cases: Sequence[EvalCaseResult]) -
     if not cases:
         raise ValueError("Cannot aggregate empty evaluation results")
     ans = [c for c in cases if not c.unanswerable]
-    traps = [c for c in cases if c.unanswerable]
     r5 = sum(recall_at_k(c.retrieved_doc_ids, c.expected_doc_id, 5) for c in ans) / max(1, len(ans))
     mrr = sum(mrr_at_k(c.retrieved_doc_ids, c.expected_doc_id, 10) for c in ans) / max(1, len(ans))
     tot_claims = sum(c.total_claims for c in cases)
     sup_claims = sum(c.supported_claims for c in cases)
     prec = (sup_claims / tot_claims) if tot_claims > 0 else 1.0
     hall = ((tot_claims - sup_claims) / tot_claims) if tot_claims > 0 else 0.0
-    abst = sum(1 for c in traps if c.abstained) / len(traps) if traps else 1.0
+    abst = sum(1 for c in cases if c.abstained == c.unanswerable) / len(cases)
     p95 = percentile([c.latency_ms for c in cases], 95.0)
     usd_1k = (sum(c.cost_usd for c in cases) / len(cases)) * 1000.0
     return PipelineSummary(pipeline, r5, mrr, prec, hall, abst, p95, usd_1k, len(cases))
@@ -99,9 +98,12 @@ def evaluate_pipeline(
     retrieve_fn: RetrieveFn,
     generator: VerifiedGenerator,
     embed_cost_per_q: float = 0.0,
+    pace_seconds: float = 0.0,
 ) -> PipelineSummary:
     cases: list[EvalCaseResult] = []
-    for ex in examples:
+    for idx, ex in enumerate(examples):
+        if pace_seconds > 0.0 and idx > 0:
+            time.sleep(pace_seconds)
         t0 = time.perf_counter()
         chunks = retrieve_fn(ex.question)
         before_usd = generator.tracker.estimated_usd

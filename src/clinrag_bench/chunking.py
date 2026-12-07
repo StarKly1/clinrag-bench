@@ -146,10 +146,12 @@ def chunk_clinical_struct(
         raise ValueError("max_tokens must be positive")
     chunks: list[Chunk] = []
     for section in doc.sections:
+        header = section.section_path.strip()
         for piece in _split_section(section, max_tokens):
+            body = f"{header}\n{piece}" if header and not piece.startswith(header) else piece
             chunks.append(
                 _make_chunk(
-                    doc, pipeline, section.section_type, section.section_path, len(chunks), piece
+                    doc, pipeline, section.section_type, section.section_path, len(chunks), body
                 )
             )
     return chunks

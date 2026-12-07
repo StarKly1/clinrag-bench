@@ -51,11 +51,20 @@ def test_metrics_aggregation_and_markdown_table() -> None:
     assert s.mrr_at_10 == pytest.approx(0.75)
     assert s.citation_span_precision == pytest.approx(3 / 5)
     assert s.hallucination_rate == pytest.approx(2 / 5)
-    assert s.abstention_accuracy == pytest.approx(0.5)
+    assert s.abstention_accuracy == pytest.approx(0.75)
     assert s.p95_latency_ms == 200.0
     assert s.usd_per_1k_queries == pytest.approx(1.5)
     md = render_markdown_table([s])
-    assert "| `hybrid_verified` | 1.000 | 0.750 | 60.0% | 40.0% | 50.0% | 200 ms | $1.50 |" in md
+    assert "| `hybrid_verified` | 1.000 | 0.750 | 60.0% | 40.0% | 75.0% | 200 ms | $1.50 |" in md
+
+    false_abst = aggregate_results(
+        "hybrid_verified",
+        [
+            EvalCaseResult("q1", False, "D1", ("D1",), True, 0, 0, 10.0, 0.0),
+            EvalCaseResult("q2", True, None, ("D1",), True, 0, 0, 10.0, 0.0),
+        ],
+    )
+    assert false_abst.abstention_accuracy == pytest.approx(0.5)
 
 
 def test_evaluate_pipeline_with_stubbed_retriever_and_generator() -> None:

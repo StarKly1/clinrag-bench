@@ -6,7 +6,14 @@ import pytest
 
 from clinrag_bench import generation as g
 from clinrag_bench.config import Settings
-from clinrag_bench.retrieval import RetrievalFilter, RetrievedChunk, build_filter_clause, rrf_fuse
+from clinrag_bench.retrieval import (
+    RetrievalFilter,
+    RetrievedChunk,
+    build_filter_clause,
+    build_fts_or_query,
+    extract_query_filter,
+    rrf_fuse,
+)
 
 _TAG = "[NCT03000001/Eligibility Criteria]"
 _TXT = "Adults aged 18 to 75 years with HbA1c >= 7.0%."
@@ -39,6 +46,17 @@ def test_rrf_fuse_and_filter_clause() -> None:
     )
     assert where.as_string(None) == 'pipeline = %s AND "nct_id" = %s AND "section_type" = %s'
     assert params == ["clinical_struct", "NCT03000001", "eligibility"]
+    fts_q = build_fts_or_query("In NCT04280705, what eGFR threshold excludes patients?")
+    assert fts_q == "NCT04280705 OR eGFR OR threshold OR excludes OR patients"
+    assert build_fts_or_query("   ?!  ") == ""
+    assert extract_query_filter("In NCT04280705, what dose?") == RetrievalFilter(
+        nct_id="NCT04280705"
+    )
+    assert extract_query_filter("In PMC7262788 Table 1, events?") == RetrievalFilter(
+        pmcid="PMC7262788"
+    )
+    assert extract_query_filter("Compare NCT04280705 and PMC7262788") is None
+    assert extract_query_filter("What is remdesivir dosing?") is None
 
 
 def test_exact_span_verifier_and_verified_generator() -> None:
