@@ -47,7 +47,7 @@ _RETRY_RE = re.compile(r"retry in (\d+(?:\.\d+)?)s", re.IGNORECASE)
 
 class _RetryClient:
     def __init__(self, inner: Any) -> None:
-        self._inner, self.models = inner, self
+        self._inner, self.models, self.retries = inner, self, 0
 
     def _call(self, fn: Any, **kwargs: Any) -> Any:
         for attempt in range(8):
@@ -60,6 +60,7 @@ class _RetryClient:
                     or attempt == 7
                 ):
                     raise
+                self.retries += 1
                 m = _RETRY_RE.search(msg)
                 delay = float(m.group(1)) if m else min(35.0, 6.0 * (attempt + 1))
                 time.sleep(delay + 2.0)
@@ -126,6 +127,7 @@ def run_live_benchmark(
     *,
     reindex: bool = False,
     judge: OpenAICompatibleJudge | None = None,
+    pace_seconds: float = 1.5,
 ) -> list[PipelineSummary]:
     settings = Settings()
     examples = load_golden_qa(golden_path)
@@ -174,6 +176,7 @@ def run_live_benchmark(
                 fn,
                 VerifiedGenerator(settings, client=client, gate=gate, verifier=verifier),
                 embed_cost,
+                pace_seconds=pace_seconds,
             )
             for p, fn, gate, verifier in specs
         ]
@@ -181,6 +184,7 @@ def run_live_benchmark(
     output_path.write_text(
         json.dumps([asdict(s) for s in summaries], indent=2) + "\n", encoding="utf-8"
     )
+    print(f"# gemini_retries={client.retries}")
     return summaries
 
 
@@ -189,6 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH)
     ap.add_argument("--output", type=Path, default=Path("evals/results.json"))
     ap.add_argument("--reindex", action="store_true", help="Re-embed clinical_struct chunks")
+    ap.add_argument("--pace-seconds", type=float, default=1.5, help="Delay between timed queries")
     ap.add_argument("--judge-base-url", type=str, default=None)
     ap.add_argument("--judge-model", type=str, default=None)
     ap.add_argument("--judge-api-key", type=str, default=None)
@@ -200,7 +205,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     print(
         render_markdown_table(
-            run_live_benchmark(args.golden, args.output, reindex=args.reindex, judge=judge)
+            run_live_benchmark(
+                args.golden,
+                args.output,
+                reindex=args.reindex,
+                judge=judge,
+                pace_seconds=args.pace_seconds,
+            )
         )
     )
     return 0

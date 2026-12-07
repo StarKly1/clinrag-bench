@@ -98,9 +98,12 @@ def evaluate_pipeline(
     retrieve_fn: RetrieveFn,
     generator: VerifiedGenerator,
     embed_cost_per_q: float = 0.0,
+    pace_seconds: float = 0.0,
 ) -> PipelineSummary:
     cases: list[EvalCaseResult] = []
-    for ex in examples:
+    for idx, ex in enumerate(examples):
+        if pace_seconds > 0.0 and idx > 0:
+            time.sleep(pace_seconds)
         t0 = time.perf_counter()
         chunks = retrieve_fn(ex.question)
         before_usd = generator.tracker.estimated_usd

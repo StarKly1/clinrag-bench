@@ -15,9 +15,9 @@ flowchart LR
 
 | Pipeline | Recall@5 | MRR@10 | Citation Span Prec. | Hallucination Rate | Abstention Acc. | p95 Latency | USD / 1k Q |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `naive_fixed` | 1.000 | 1.000 | 53.8% | 46.2% | 66.7% | 24296 ms | $3.00 |
-| `clinical_struct` | 1.000 | 1.000 | 100.0% | 0.0% | 100.0% | 24983 ms | $1.91 |
-| `hybrid_verified` | 1.000 | 1.000 | 100.0% | 0.0% | 91.7% | 62696 ms | $1.37 |
+| `naive_fixed` | 1.000 | 1.000 | 58.3% | 41.7% | 75.0% | 26145 ms | $2.94 |
+| `clinical_struct` | 1.000 | 1.000 | 100.0% | 0.0% | 100.0% | 14945 ms | $1.87 |
+| `hybrid_verified` | 1.000 | 1.000 | 100.0% | 0.0% | 100.0% | 26527 ms | $1.44 |
 
 ## Quickstart
 
