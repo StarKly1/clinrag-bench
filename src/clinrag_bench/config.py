@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr | None = None
     gemini_embed_model: str = "gemini-embedding-001"
-    gemini_gen_model: str = "gemini-2.5-flash"
+    gemini_gen_model: str = "gemini-3.5-flash-lite"
     database_url: str = "postgresql://clinrag:clinrag@localhost:5432/clinrag_bench"
     embedding_dim: int = Field(default=768, gt=0)
     abstention_threshold: float = Field(default=0.55, ge=0.0, le=1.0)

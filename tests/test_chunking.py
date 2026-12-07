@@ -71,6 +71,7 @@ def test_clinical_struct_preserves_exclusion_heading_and_metadata() -> None:
     ]
     egfr_chunk = next(c for c in elig_chunks if "eGFR < 30" in c.content)
     assert "Exclusion Criteria:" in egfr_chunk.content
+    assert egfr_chunk.content.startswith("NCT04280705/Eligibility\n")
     assert (
         egfr_chunk.nct_id == "NCT04280705" and egfr_chunk.section_path == "NCT04280705/Eligibility"
     )
