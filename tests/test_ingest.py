@@ -75,10 +75,19 @@ def test_parse_pmc_xml_preserves_markdown_tables_and_errors() -> None:
 def test_golden_qa_integrity_against_parsed_fixtures() -> None:
     d1, d2 = parse_ctgov_study(ACTT1_JSON), parse_ctgov_study(RECOVERY_JSON)
     docs, examples = [d1, d2, parse_pmc_xml(PMC_XML, "PMC7262788")], load_golden_qa()
-    cats = {"eligibility", "arms_dosing", "primary_outcomes", "table", "adversarial_trap"}
-    assert len(examples) == 12 and sum(1 for ex in examples if ex.unanswerable) == 4
+    cats = {
+        "eligibility",
+        "arms_dosing",
+        "primary_outcomes",
+        "table",
+        "adversarial_trap",
+        "cross_trial",
+    }
+    assert len(examples) == 20 and sum(1 for ex in examples if ex.unanswerable) == 4
     assert {ex.category for ex in examples} == cats
-    assert validate_golden_against_docs(examples, docs) == []
+    fixture_examples = [ex for ex in examples if ex.category != "cross_trial"]
+    assert len(fixture_examples) == 12
+    assert validate_golden_against_docs(fixture_examples, docs) == []
 
 
 def test_validate_golden_catches_bad_spans_and_duplicates() -> None:

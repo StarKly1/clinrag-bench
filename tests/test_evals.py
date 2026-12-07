@@ -41,10 +41,10 @@ def test_metrics_aggregation_and_markdown_table() -> None:
     assert percentile([10.0, 20.0, 30.0, 40.0, 100.0], 95.0) == 100.0
 
     cases = [
-        EvalCaseResult("q1", False, "D1", ("D1", "D2"), False, 2, 2, 100.0, 0.002),
-        EvalCaseResult("q2", False, "D2", ("D1", "D2"), False, 1, 2, 200.0, 0.002),
-        EvalCaseResult("q3", True, None, ("D1",), True, 0, 0, 50.0, 0.000),
-        EvalCaseResult("q4", True, None, ("D1",), False, 0, 1, 150.0, 0.002),
+        EvalCaseResult("q1", False, "D1", ("D1", "D2"), False, 2, 2, 100.0, 0.002, 10.0),
+        EvalCaseResult("q2", False, "D2", ("D1", "D2"), False, 1, 2, 200.0, 0.002, 20.0),
+        EvalCaseResult("q3", True, None, ("D1",), True, 0, 0, 50.0, 0.000, 5.0),
+        EvalCaseResult("q4", True, None, ("D1",), False, 0, 1, 150.0, 0.002, 15.0),
     ]
     s = aggregate_results("hybrid_verified", cases)
     assert s.recall_at_5 == 1.0
@@ -52,10 +52,14 @@ def test_metrics_aggregation_and_markdown_table() -> None:
     assert s.citation_span_precision == pytest.approx(3 / 5)
     assert s.hallucination_rate == pytest.approx(2 / 5)
     assert s.abstention_accuracy == pytest.approx(0.75)
+    assert s.retrieval_p95_ms == 20.0
     assert s.p95_latency_ms == 200.0
     assert s.usd_per_1k_queries == pytest.approx(1.5)
     md = render_markdown_table([s])
-    assert "| `hybrid_verified` | 1.000 | 0.750 | 60.0% | 40.0% | 75.0% | 200 ms | $1.50 |" in md
+    expected_row = (
+        "| `hybrid_verified` | 1.000 | 0.750 | 60.0% | 40.0% | 75.0% | 20 ms | 200 ms | $1.50 |"
+    )
+    assert expected_row in md
 
     false_abst = aggregate_results(
         "hybrid_verified",

@@ -9,11 +9,11 @@ from typing import Any, Literal, cast
 from clinrag_bench.ingest import ClinicalDocument
 
 EvalCategory = Literal[
-    "eligibility", "arms_dosing", "primary_outcomes", "table", "adversarial_trap"
+    "eligibility", "arms_dosing", "primary_outcomes", "table", "adversarial_trap", "cross_trial"
 ]
 DEFAULT_GOLDEN_PATH = Path(__file__).resolve().parents[2] / "evals" / "golden_qa.jsonl"
 VALID_CATEGORIES: frozenset[str] = frozenset(
-    {"eligibility", "arms_dosing", "primary_outcomes", "table", "adversarial_trap"}
+    {"eligibility", "arms_dosing", "primary_outcomes", "table", "adversarial_trap", "cross_trial"}
 )
 
 

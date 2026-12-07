@@ -87,3 +87,16 @@ def test_exact_span_verifier_and_verified_generator() -> None:
     rej_cli = _FakeClient(g.StructuredAnswer(abstained=False, answer="500 mg.", claims=[c_badq]))
     rej = g.VerifiedGenerator(Settings(), rej_cli).generate("Dose?", [_c("c1", 0.88)])
     assert rej.abstained and rej.reason == "no_verified_claims" and rej.unsupported_claims == 1
+
+    # Default ThresholdAbstentionGate auto-switches to rrf_threshold (0.015) for hybrid chunks
+    hyb_ok = RetrievedChunk(
+        "c1", "NCT03000001", "eligibility", "Eligibility Criteria", _TXT, 0.025, "hybrid"
+    )
+    hyb_low = RetrievedChunk(
+        "c2", "NCT03000001", "eligibility", "Eligibility Criteria", _TXT, 0.010, "hybrid"
+    )
+    hyb_gen = g.VerifiedGenerator(
+        Settings(), _FakeClient(g.StructuredAnswer(abstained=False, answer="18-75.", claims=[c_ok]))
+    )
+    assert not hyb_gen.generate("Eligible?", [hyb_ok]).abstained
+    assert hyb_gen.generate("Eligible?", [hyb_low]).abstained
