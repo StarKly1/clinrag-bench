@@ -1,35 +1,38 @@
 [
   {
     "pipeline": "naive_fixed",
-    "recall_at_5": 1.0,
-    "mrr_at_10": 1.0,
-    "citation_span_precision": 0.5833333333333334,
-    "hallucination_rate": 0.4166666666666667,
-    "abstention_accuracy": 0.75,
-    "p95_latency_ms": 26145.325765013695,
-    "usd_per_1k_queries": 2.935125,
-    "n_queries": 12
+    "recall_at_5": 0.8125,
+    "mrr_at_10": 0.7631944444444444,
+    "citation_span_precision": 0.47619047619047616,
+    "hallucination_rate": 0.5238095238095238,
+    "abstention_accuracy": 0.6,
+    "retrieval_p95_ms": 4.956618009600788,
+    "p95_latency_ms": 3996.75001000287,
+    "usd_per_1k_queries": 2.9714174999999994,
+    "n_queries": 20
   },
   {
     "pipeline": "clinical_struct",
-    "recall_at_5": 1.0,
-    "mrr_at_10": 1.0,
-    "citation_span_precision": 1.0,
-    "hallucination_rate": 0.0,
-    "abstention_accuracy": 1.0,
-    "p95_latency_ms": 14945.028056012234,
-    "usd_per_1k_queries": 1.8725083333333332,
-    "n_queries": 12
+    "recall_at_5": 0.875,
+    "mrr_at_10": 0.825,
+    "citation_span_precision": 0.9130434782608695,
+    "hallucination_rate": 0.08695652173913043,
+    "abstention_accuracy": 0.95,
+    "retrieval_p95_ms": 4.324740992160514,
+    "p95_latency_ms": 5533.9028959861025,
+    "usd_per_1k_queries": 1.8882025,
+    "n_queries": 20
   },
   {
     "pipeline": "hybrid_verified",
-    "recall_at_5": 1.0,
-    "mrr_at_10": 1.0,
+    "recall_at_5": 0.8125,
+    "mrr_at_10": 0.7433035714285714,
     "citation_span_precision": 1.0,
     "hallucination_rate": 0.0,
     "abstention_accuracy": 1.0,
-    "p95_latency_ms": 26526.73983099521,
-    "usd_per_1k_queries": 1.4388750000000001,
-    "n_queries": 12
+    "retrieval_p95_ms": 9.188124007778242,
+    "p95_latency_ms": 5464.437264017761,
+    "usd_per_1k_queries": 1.6735825,
+    "n_queries": 20
   }
 ]

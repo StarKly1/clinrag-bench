@@ -57,11 +57,13 @@ class ClaimVerifier(Protocol):
 @dataclass(frozen=True, slots=True)
 class ThresholdAbstentionGate:
     threshold: float = 0.55
+    rrf_threshold: float = 0.015
 
     def decide(self, query: str, chunks: Sequence[RetrievedChunk]) -> AbstentionDecision:
         _ = query
         top = max((c.score for c in chunks), default=-1.0)
-        ok = bool(chunks) and top >= self.threshold
+        eff = self.rrf_threshold if chunks and chunks[0].source == "hybrid" else self.threshold
+        ok = bool(chunks) and top >= eff
         return AbstentionDecision(not ok, max(top, 0.0), "ok" if ok else "below_threshold")
 
 

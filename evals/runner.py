@@ -47,7 +47,7 @@ _RETRY_RE = re.compile(r"retry in (\d+(?:\.\d+)?)s", re.IGNORECASE)
 
 class _RetryClient:
     def __init__(self, inner: Any) -> None:
-        self._inner, self.models, self.retries = inner, self, 0
+        self._inner, self.models, self.retries, self.retry_sleep_ms = inner, self, 0, 0.0
 
     def _call(self, fn: Any, **kwargs: Any) -> Any:
         for attempt in range(8):
@@ -63,7 +63,9 @@ class _RetryClient:
                 self.retries += 1
                 m = _RETRY_RE.search(msg)
                 delay = float(m.group(1)) if m else min(35.0, 6.0 * (attempt + 1))
-                time.sleep(delay + 2.0)
+                sleep_s = delay + 2.0
+                self.retry_sleep_ms += sleep_s * 1000.0
+                time.sleep(sleep_s)
 
     def embed_content(self, **kwargs: Any) -> Any:
         return self._call(self._inner.models.embed_content, **kwargs)
@@ -143,7 +145,9 @@ def run_live_benchmark(
         q_vecs = embedder.embed_texts([e.question for e in examples], task_type="RETRIEVAL_QUERY")
         vec_by_q = {e.question: v for e, v in zip(examples, q_vecs, strict=True)}
         embed_cost = embedder.tracker.estimated_usd / max(1, len(examples))
-        hybrid_gate: AbstentionGate = judge if judge is not None else ThresholdAbstentionGate(0.015)
+        hybrid_gate: AbstentionGate = (
+            judge if judge is not None else ThresholdAbstentionGate(settings.abstention_threshold)
+        )
         hybrid_verifier: ClaimVerifier = (
             CompositeClaimVerifier(ExactSpanVerifier(), judge)
             if judge is not None
@@ -177,6 +181,7 @@ def run_live_benchmark(
                 VerifiedGenerator(settings, client=client, gate=gate, verifier=verifier),
                 embed_cost,
                 pace_seconds=pace_seconds,
+                retry_sleep_ms_fn=lambda: client.retry_sleep_ms,
             )
             for p, fn, gate, verifier in specs
         ]
