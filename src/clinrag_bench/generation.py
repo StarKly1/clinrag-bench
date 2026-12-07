@@ -69,19 +69,19 @@ class ExactSpanVerifier:
     def verify(
         self, claims: Sequence[ClaimCitation], chunks: Sequence[RetrievedChunk]
     ) -> list[ClaimVerification]:
-        by_tag = {c.citation_tag.lower(): _WS.sub(" ", c.content).strip().lower() for c in chunks}
+        by_tag: dict[str, list[str]] = {}
+        for c in chunks:
+            k = c.citation_tag.strip("[]").lower()
+            by_tag.setdefault(k, []).append(
+                _WS.sub(" ", c.content.replace("\\", "")).strip().lower()
+            )
         out: list[ClaimVerification] = []
         for it in claims:
-            body, q = (
-                by_tag.get(it.citation.strip().lower()),
-                _WS.sub(" ", it.quote).strip().lower(),
-            )
-            r = (
-                "unknown_citation"
-                if body is None
-                else ("verified" if len(q) >= 6 and q in body else "quote_not_found")
-            )
-            out.append(ClaimVerification(it, r == "verified", r))
+            bodies = by_tag.get(it.citation.strip().strip("[]").lower())
+            q = _WS.sub(" ", it.quote.replace("\\", "")).strip().lower()
+            ok = bodies is not None and len(q) >= 6 and any(q in b for b in bodies)
+            r = "unknown_citation" if bodies is None else ("verified" if ok else "quote_not_found")
+            out.append(ClaimVerification(it, ok, r))
         return out
 
 

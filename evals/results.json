@@ -1,0 +1,35 @@
+[
+  {
+    "pipeline": "naive_fixed",
+    "recall_at_5": 1.0,
+    "mrr_at_10": 1.0,
+    "citation_span_precision": 0.46153846153846156,
+    "hallucination_rate": 0.5384615384615384,
+    "abstention_accuracy": 1.0,
+    "p95_latency_ms": 26552.330110018374,
+    "usd_per_1k_queries": 2.943875,
+    "n_queries": 12
+  },
+  {
+    "pipeline": "clinical_struct",
+    "recall_at_5": 0.75,
+    "mrr_at_10": 0.6197916666666666,
+    "citation_span_precision": 0.9166666666666666,
+    "hallucination_rate": 0.08333333333333333,
+    "abstention_accuracy": 1.0,
+    "p95_latency_ms": 39937.586226995336,
+    "usd_per_1k_queries": 1.8669166666666668,
+    "n_queries": 12
+  },
+  {
+    "pipeline": "hybrid_verified",
+    "recall_at_5": 0.75,
+    "mrr_at_10": 0.6197916666666666,
+    "citation_span_precision": 1.0,
+    "hallucination_rate": 0.0,
+    "abstention_accuracy": 1.0,
+    "p95_latency_ms": 1426.3926580024417,
+    "usd_per_1k_queries": 0.2037,
+    "n_queries": 12
+  }
+]
