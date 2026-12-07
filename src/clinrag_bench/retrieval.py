@@ -33,7 +33,8 @@ class RetrievedChunk:
 
     @property
     def citation_tag(self) -> str:
-        return f"[{self.doc_id}/{self.section_path}]"
+        path = self.section_path
+        return f"[{path}]" if path.startswith(f"{self.doc_id}/") else f"[{self.doc_id}/{path}]"
 
 
 def build_filter_clause(

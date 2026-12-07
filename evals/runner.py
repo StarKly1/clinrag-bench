@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import time
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import psycopg
+from google import genai
 
 from clinrag_bench.chunking import chunk_clinical_struct, chunk_naive_fixed
 from clinrag_bench.config import Settings
@@ -21,6 +24,8 @@ from clinrag_bench.ingest import (
     ClinicalDocument,
     fetch_ctgov_study,
     fetch_pmc_xml,
+    parse_ctgov_study,
+    parse_pmc_xml,
 )
 from clinrag_bench.metrics import (
     PipelineSummary,
@@ -29,6 +34,33 @@ from clinrag_bench.metrics import (
     render_markdown_table,
 )
 from clinrag_bench.retrieval import PipelineName, retrieve_dense, retrieve_hybrid
+
+_RETRY_RE = re.compile(r"retry in (\d+(?:\.\d+)?)s", re.IGNORECASE)
+
+
+class _RetryClient:
+    def __init__(self, inner: Any) -> None:
+        self._inner, self.models = inner, self
+
+    def _call(self, fn: Any, **kwargs: Any) -> Any:
+        for attempt in range(6):
+            try:
+                return fn(**kwargs)
+            except Exception as exc:
+                msg = str(exc)
+                if (
+                    not any(t in msg for t in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE"))
+                    or attempt == 5
+                ):
+                    raise
+                m = _RETRY_RE.search(msg)
+                time.sleep((float(m.group(1)) if m else (10.0 if "503" in msg else 25.0)) + 2.0)
+
+    def embed_content(self, **kwargs: Any) -> Any:
+        return self._call(self._inner.models.embed_content, **kwargs)
+
+    def generate_content(self, **kwargs: Any) -> Any:
+        return self._call(self._inner.models.generate_content, **kwargs)
 
 
 def index_corpus(
@@ -41,11 +73,15 @@ def index_corpus(
                 "VALUES (%s, %s, %s, %s, %s, %s::jsonb) ON CONFLICT (doc_id) DO NOTHING",
                 (d.doc_id, d.source, d.title, d.nct_id, d.pmcid, json.dumps(d.metadata)),
             )
+        cur.execute("SELECT chunk_id FROM chunks")
+        existing = {str(r[0]) for r in cur.fetchall()}
         for pipe, fn in (
             ("naive_fixed", chunk_naive_fixed),
             ("clinical_struct", chunk_clinical_struct),
         ):
-            chunks = [c for d in docs for c in fn(d)]
+            chunks = [c for d in docs for c in fn(d) if c.chunk_id not in existing]
+            if not chunks:
+                continue
             vecs = embedder.embed_texts([c.content for c in chunks], task_type="RETRIEVAL_DOCUMENT")
             for c, vec in zip(chunks, vecs, strict=True):
                 cur.execute(
@@ -64,7 +100,7 @@ def index_corpus(
                         c.token_count,
                         c.nct_id,
                         c.pmcid,
-                        json.dumps(c.metadata),
+                        "{}",
                         format_vector(vec),
                     ),
                 )
@@ -73,10 +109,11 @@ def index_corpus(
 def run_live_benchmark(golden_path: Path, output_path: Path) -> list[PipelineSummary]:
     settings = Settings()
     examples = load_golden_qa(golden_path)
-    docs = [fetch_ctgov_study(n) for n in DEFAULT_NCT_IDS] + [
-        fetch_pmc_xml(p) for p in DEFAULT_PMCIDS
+    docs = [parse_ctgov_study(fetch_ctgov_study(n)) for n in DEFAULT_NCT_IDS] + [
+        parse_pmc_xml(fetch_pmc_xml(p), p) for p in DEFAULT_PMCIDS
     ]
-    embedder = GeminiEmbedder(settings)
+    client = _RetryClient(genai.Client(api_key=settings.require_gemini_api_key()))
+    embedder = GeminiEmbedder(settings, client=client, batch_size=12)
     with connect(settings.database_url) as conn:
         apply_migrations(conn)
         index_corpus(conn, docs, embedder)
@@ -101,7 +138,7 @@ def run_live_benchmark(golden_path: Path, output_path: Path) -> list[PipelineSum
                 p,
                 examples,
                 fn,
-                VerifiedGenerator(settings, gate=ThresholdAbstentionGate(thr)),
+                VerifiedGenerator(settings, client=client, gate=ThresholdAbstentionGate(thr)),
                 embed_cost,
             )
             for p, fn, thr in specs
